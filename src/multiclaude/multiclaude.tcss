@@ -1,5 +1,5 @@
-/* MultiClaude — Tokyo Night Dashboard Theme
-   Card-based layout with activity feed. Designed to look good in screenshots. */
+/* MultiClaude — Tokyo Night Theme
+   Clean cost dashboard. Designed to look good in screenshots. */
 
 Screen {
     background: #1a1b26;
@@ -16,119 +16,6 @@ Screen {
     color: #7aa2f7;
     width: 1fr;
 }
-#header-cost {
-    dock: right;
-    color: #9ece6a;
-    width: auto;
-}
-
-/* ── Search ── */
-SearchBar {
-    background: #1f2335;
-    border-bottom: solid #292e42;
-}
-SearchBar Input {
-    background: #24283b;
-    border: round #3b4261;
-    color: #c0caf5;
-}
-SearchBar Input:focus {
-    border: round #7aa2f7;
-}
-
-/* ── Main Layout ── */
-#main-area {
-    height: 1fr;
-}
-#card-area {
-    height: auto;
-    max-height: 60%;
-    padding: 1 2;
-}
-
-/* ── Card Grid ── */
-#card-grid {
-    grid-size: 3;
-    grid-gutter: 1;
-    grid-rows: auto;
-    height: auto;
-    padding: 0;
-}
-
-/* ── Status Cards ── */
-StatusCard {
-    background: #1f2335;
-    border: round #292e42;
-}
-StatusCard:hover {
-    background: #24283b;
-    border: round #3b4261;
-}
-StatusCard:focus {
-    border: round #7aa2f7;
-    background: #24283b;
-}
-StatusCard.card--active {
-    border: round #9ece6a;
-}
-StatusCard.card--active:focus {
-    border: round #9ece6a;
-}
-StatusCard.card--waiting {
-    border: round #e0af68;
-}
-StatusCard.card--error {
-    border: round #f7768e;
-}
-StatusCard .card-name {
-    color: #c0caf5;
-}
-StatusCard .card-cost {
-    color: #9ece6a;
-}
-StatusCard .card-activity {
-    color: #a9b1d6;
-}
-StatusCard .card-branch {
-    color: #7aa2f7;
-}
-StatusCard .card-time {
-    color: #565f89;
-}
-
-/* ── Add Card ── */
-AddCard {
-    background: #1a1b26;
-    border: dashed #292e42;
-    color: #3b4261;
-}
-AddCard:hover {
-    border: dashed #7aa2f7;
-    background: #1f2335;
-}
-AddCard:focus {
-    border: dashed #7aa2f7;
-}
-
-/* ── Activity Feed ── */
-ActivityFeed {
-    background: #1a1b26;
-    border-top: solid #292e42;
-    min-height: 8;
-}
-ActivityFeed .feed-header {
-    background: #1f2335;
-    color: #565f89;
-    border-bottom: solid #292e42;
-}
-ActivityFeed #feed-log {
-    background: #1a1b26;
-    color: #a9b1d6;
-}
-ActivityFeed .conflict-bar {
-    background: #f7768e 10%;
-    color: #f7768e;
-}
 
 /* ── Cost Dashboard ── */
 #cost-view {
@@ -137,31 +24,31 @@ ActivityFeed .conflict-bar {
 CostDashboard {
     background: #1a1b26;
 }
+CostDashboard .hero-section {
+    background: #1a1b26;
+}
+CostDashboard .hero-amount {
+    color: #c0caf5;
+}
+CostDashboard .hero-label {
+    color: #565f89;
+}
+CostDashboard .hero-spark {
+    color: #9ece6a;
+}
 CostDashboard .summary-row {
-    height: 5;
+    height: 4;
     margin: 0 0 1 0;
 }
 CostDashboard .summary-card {
     background: #1f2335;
     border: round #292e42;
 }
-CostDashboard .summary-card .card-label {
-    color: #565f89;
-}
 CostDashboard .summary-card .card-value {
     color: #c0caf5;
 }
-CostDashboard .summary-card .card-sub {
+CostDashboard .summary-card .card-label {
     color: #565f89;
-}
-CostDashboard .sparkline-section {
-    background: #1a1b26;
-}
-CostDashboard .sparkline-label {
-    color: #565f89;
-}
-CostDashboard .sparkline-chart {
-    color: #9ece6a;
 }
 CostDashboard .project-header {
     color: #565f89;
@@ -173,41 +60,12 @@ CostDashboard .project-row {
 CostDashboard .project-row:hover {
     background: #1f2335;
 }
-CostDashboard .budget-section {
+CostDashboard .insights-section {
     border-top: solid #292e42;
+    margin-top: 1;
+    padding-top: 1;
 }
-
-/* ── Session Detail View ── */
-SessionView {
-    background: #1a1b26;
-}
-SessionView .session-header {
-    background: #1f2335;
-    border-bottom: solid #292e42;
-}
-SessionView .session-title {
-    color: #c0caf5;
-}
-SessionView .session-meta {
-    color: #565f89;
-}
-SessionView #session-log {
-    background: #1a1b26;
-    color: #a9b1d6;
-}
-SessionView .session-input-area {
-    background: #1f2335;
-    border-top: solid #292e42;
-}
-SessionView .session-input-area Input {
-    background: #24283b;
-    border: round #3b4261;
-    color: #c0caf5;
-}
-SessionView .session-input-area Input:focus {
-    border: round #7aa2f7;
-}
-SessionView .empty-state {
+CostDashboard .insight-line {
     color: #565f89;
 }
 
@@ -217,22 +75,13 @@ StatusFooter {
     color: #a9b1d6;
 }
 
-/* ── Modals ── */
-AddProjectScreen #add-dialog {
-    background: #24283b;
-    border: round #7aa2f7;
-    color: #c0caf5;
-}
+/* ── Help Modal ── */
 HelpScreen #help-dialog {
     background: #24283b;
     border: round #7aa2f7;
     color: #a9b1d6;
 }
-SendMessageScreen #msg-dialog {
-    background: #24283b;
-    border: round #7aa2f7;
-    color: #c0caf5;
-}
+
 Toast {
     background: #24283b;
     color: #c0caf5;

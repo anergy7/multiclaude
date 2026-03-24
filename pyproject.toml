@@ -6,15 +6,21 @@ build-backend = "hatchling.build"
 name = "multiclaude"
 version = "0.1.0"
 description = "See how much your AI coding really costs"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-keywords = ["claude", "ai", "costs", "developer-tools", "cli"]
+keywords = ["claude", "ai", "costs", "developer-tools", "cli", "claude-code"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
-    "Topic :: Software Development :: Build Tools",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development",
+    "Topic :: Utilities",
 ]
 dependencies = [
     "rich>=13.0.0",
@@ -24,13 +30,25 @@ dependencies = [
 tui = [
     "textual>=1.0.0",
 ]
+share = [
+    "cairosvg>=2.7.0",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
 
 [project.scripts]
 multiclaude = "multiclaude.cli:main"
 
+# TODO: Update URLs with your GitHub username before PyPI publish
 [project.urls]
-Homepage = "https://github.com/user/multiclaude"
-Issues = "https://github.com/user/multiclaude/issues"
+Homepage = "https://github.com/anergy7/multiclaude"
+Repository = "https://github.com/anergy7/multiclaude"
+Issues = "https://github.com/anergy7/multiclaude/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/multiclaude"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

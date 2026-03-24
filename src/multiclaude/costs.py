@@ -62,6 +62,27 @@ class MessageCost:
 
 
 @dataclass(frozen=True)
+class ModelCost:
+    """Cost breakdown for a single model."""
+
+    model: str
+    cost: float
+    messages: int
+    tokens_in: int
+    tokens_out: int
+
+    @property
+    def short_name(self) -> str:
+        if "opus" in self.model:
+            return "Opus"
+        if "sonnet" in self.model:
+            return "Sonnet"
+        if "haiku" in self.model:
+            return "Haiku"
+        return self.model.split("-")[1].title() if "-" in self.model else self.model
+
+
+@dataclass(frozen=True)
 class ProjectCost:
     """Aggregated cost for one project."""
 
@@ -76,18 +97,11 @@ class ProjectCost:
     cost_today: float = 0.0
     cost_this_week: float = 0.0
     cost_this_month: float = 0.0
+    daily_costs: tuple[tuple[str, float], ...] = ()  # per-project sparkline
 
     @property
     def total_tokens(self) -> int:
         return self.total_tokens_in + self.total_tokens_out + self.total_cache_read + self.total_cache_write
-
-    @property
-    def cost_display(self) -> str:
-        if self.total_cost < 0.01:
-            return f"${self.total_cost:.4f}"
-        if self.total_cost < 1.0:
-            return f"${self.total_cost:.2f}"
-        return f"${self.total_cost:.2f}"
 
 
 @dataclass(frozen=True)
@@ -101,6 +115,12 @@ class CostSummary:
     cost_this_week: float
     cost_this_month: float
     daily_costs: tuple[tuple[str, float], ...]  # (date_str, cost) for sparkline
+    all_daily_costs: tuple[tuple[str, float], ...] = ()  # all days for heatmap
+    model_breakdown: tuple[ModelCost, ...] = ()
+    weekday_cost: float = 0.0
+    weekend_cost: float = 0.0
+    weekday_days: int = 0
+    weekend_days: int = 0
 
     @property
     def daily_average(self) -> float:
@@ -112,9 +132,7 @@ class CostSummary:
     def projected_monthly(self) -> float:
         if self.daily_average == 0:
             return 0.0
-        now = datetime.now()
-        days_in_month = 30  # rough
-        return self.daily_average * days_in_month
+        return self.daily_average * 30
 
 
 def _parse_project_name(dir_name: str) -> str:
@@ -182,6 +200,24 @@ def _calc_cost(
     return inp, out, cache_read, cache_write, cost
 
 
+def detect_ai_tools() -> list[str]:
+    """Detect which AI coding tools have local data.
+
+    Returns a list of tool names with available cost data.
+    Roadmap: Cursor, Copilot, Windsurf, Cody.
+    """
+    tools = []
+    if PROJECTS_DIR.exists():
+        tools.append("claude-code")
+
+    # Future: detect other tools
+    # cursor_dir = Path.home() / ".cursor" / "usage"
+    # copilot_dir = Path.home() / ".copilot" / "usage"
+    # windsurf_dir = Path.home() / ".windsurf" / "usage"
+
+    return tools
+
+
 def load_all_costs() -> list[MessageCost]:
     """Load all message costs from Claude session JSONL files."""
     if not PROJECTS_DIR.exists():
@@ -212,8 +248,7 @@ def load_all_costs() -> list[MessageCost]:
                         if not real_name_found:
                             cwd = data.get("cwd", "")
                             if cwd:
-                                from pathlib import Path as _P
-                                project_name = _P(cwd).name
+                                project_name = Path(cwd).name
                                 real_name_found = True
 
                         if data.get("type") != "assistant":
@@ -267,10 +302,19 @@ def summarize_costs(messages: list[MessageCost]) -> CostSummary:
         "cache_read": 0, "cache_write": 0,
         "models": set(),
         "cost_today": 0.0, "cost_week": 0.0, "cost_month": 0.0,
+        "daily": defaultdict(float),
     })
 
-    # Daily costs for sparkline
+    # Global daily costs for sparkline
     daily: dict[str, float] = defaultdict(float)
+
+    # Model breakdown
+    model_data: dict[str, dict] = defaultdict(lambda: {
+        "cost": 0.0, "messages": 0, "tokens_in": 0, "tokens_out": 0,
+    })
+
+    # Weekday vs weekend
+    weekday_daily: dict[str, float] = defaultdict(float)
 
     total_today = 0.0
     total_week = 0.0
@@ -290,6 +334,14 @@ def summarize_costs(messages: list[MessageCost]) -> CostSummary:
 
         day_key = m.timestamp.strftime("%Y-%m-%d")
         daily[day_key] += m.cost_usd
+        p["daily"][day_key] += m.cost_usd
+
+        # Model breakdown
+        md = model_data[m.model]
+        md["cost"] += m.cost_usd
+        md["messages"] += 1
+        md["tokens_in"] += m.input_tokens
+        md["tokens_out"] += m.output_tokens
 
         if m.timestamp >= today_start:
             p["cost_today"] += m.cost_usd
@@ -301,8 +353,16 @@ def summarize_costs(messages: list[MessageCost]) -> CostSummary:
             p["cost_month"] += m.cost_usd
             total_month += m.cost_usd
 
+    # Compute per-project sparklines (last 14 days)
+    recent_day_keys = []
+    for i in range(13, -1, -1):
+        recent_day_keys.append((now - timedelta(days=i)).strftime("%Y-%m-%d"))
+
     project_costs = []
     for name, d in sorted(proj_data.items(), key=lambda x: -x[1]["cost"]):
+        proj_daily = tuple(
+            (dk, d["daily"].get(dk, 0.0)) for dk in recent_day_keys
+        )
         project_costs.append(ProjectCost(
             name=name,
             total_cost=d["cost"],
@@ -315,13 +375,48 @@ def summarize_costs(messages: list[MessageCost]) -> CostSummary:
             cost_today=d["cost_today"],
             cost_this_week=d["cost_week"],
             cost_this_month=d["cost_month"],
+            daily_costs=proj_daily,
         ))
 
-    # Last 14 days for sparkline
-    recent_days = []
-    for i in range(13, -1, -1):
-        day = (now - timedelta(days=i)).strftime("%Y-%m-%d")
-        recent_days.append((day, daily.get(day, 0.0)))
+    # Global sparkline
+    recent_days = tuple(
+        (dk, daily.get(dk, 0.0)) for dk in recent_day_keys
+    )
+
+    # Model breakdown sorted by cost descending
+    model_breakdown = tuple(sorted(
+        (
+            ModelCost(
+                model=model,
+                cost=md["cost"],
+                messages=md["messages"],
+                tokens_in=md["tokens_in"],
+                tokens_out=md["tokens_out"],
+            )
+            for model, md in model_data.items()
+        ),
+        key=lambda mc: mc.cost,
+        reverse=True,
+    ))
+
+    # Weekday vs weekend spending
+    weekday_cost = 0.0
+    weekend_cost = 0.0
+    weekday_days_set: set[str] = set()
+    weekend_days_set: set[str] = set()
+    for day_str, cost in daily.items():
+        try:
+            dt = datetime.strptime(day_str, "%Y-%m-%d")
+            if dt.weekday() < 5:
+                weekday_cost += cost
+                weekday_days_set.add(day_str)
+            else:
+                weekend_cost += cost
+                weekend_days_set.add(day_str)
+        except ValueError:
+            pass
+
+    all_daily = tuple(sorted(daily.items()))
 
     return CostSummary(
         projects=tuple(project_costs),
@@ -330,5 +425,11 @@ def summarize_costs(messages: list[MessageCost]) -> CostSummary:
         cost_today=total_today,
         cost_this_week=total_week,
         cost_this_month=total_month,
-        daily_costs=tuple(recent_days),
+        daily_costs=recent_days,
+        all_daily_costs=all_daily,
+        model_breakdown=model_breakdown,
+        weekday_cost=weekday_cost,
+        weekend_cost=weekend_cost,
+        weekday_days=len(weekday_days_set),
+        weekend_days=len(weekend_days_set),
     )
