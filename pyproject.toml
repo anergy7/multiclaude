@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "multiclaude"
+version = "0.1.0"
+description = "See how much your AI coding really costs"
+requires-python = ">=3.11"
+license = "MIT"
+keywords = ["claude", "ai", "costs", "developer-tools", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Software Development :: Build Tools",
+]
+dependencies = [
+    "rich>=13.0.0",
+]
+
+[project.optional-dependencies]
+tui = [
+    "textual>=1.0.0",
+]
+
+[project.scripts]
+multiclaude = "multiclaude.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/user/multiclaude"
+Issues = "https://github.com/user/multiclaude/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/multiclaude"]
